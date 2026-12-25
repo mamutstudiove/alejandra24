@@ -1,0 +1,28 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Mamut Studio//Alejandra 24//ES
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:alejandra-24-20270112T230000Z@alejandra-bday
+DTSTAMP:20261225T210000Z
+DTSTART:20270112T230000Z
+DTEND:20270113T010000Z
+SUMMARY:Cumpleaños 24 · Alejandra
+LOCATION:Lianas Gardens Restaurant\, Barquisimeto\, Lara\, Venezuela
+DESCRIPTION:¡Nos vemos el martes 12 a las 7:00 p. m.! Celebración vaquera
+  de los 24 de Alejandra. Recuerda configurar dos notificaciones: 1 día y 
+ 30 minutos antes.
+STATUS:CONFIRMED
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-P1D
+DESCRIPTION:Mañana es el cumpleaños de Alejandra.
+END:VALARM
+BEGIN:VALARM
+ACTION:DISPLAY
+TRIGGER:-PT30M
+DESCRIPTION:El cumpleaños de Alejandra comienza en 30 minutos.
+END:VALARM
+END:VEVENT
+END:VCALENDAR
