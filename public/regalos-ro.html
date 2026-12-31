@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Regalos · Cumpleaños 24</title>
+<style>
+:root{color-scheme:light;--blue:#006b94;--red:#902522;--ink:#273a46;--paper:#f5f1e8;--pink:#e1b7b2}*{box-sizing:border-box}body{margin:0;background:var(--paper);font:16px/1.5 system-ui,sans-serif;color:var(--ink)}header{background:var(--blue);color:white;padding:18px 24px;font-size:1.12rem;font-weight:700;border-bottom:2px solid var(--red)}main{width:min(780px,calc(100% - 32px));margin:28px auto}h1{font-family:Georgia,serif;font-size:clamp(2rem,6vw,3rem);line-height:1.05;color:var(--blue);margin:0 0 12px}p{margin:6px 0 18px}.card{background:#faf8f3;border:1px solid #075e85;box-shadow:4px 4px 0 #b2c5cf;padding:20px;margin:16px 0}label{font-weight:650;display:block}input{display:block;width:100%;padding:12px;margin:6px 0 14px;border:1px solid #a2b6bd;border-radius:4px;font:inherit;background:#fff}button{font:inherit;font-weight:650;cursor:pointer;padding:10px 17px;border:1px solid var(--blue);border-radius:999px;background:transparent;color:var(--blue);min-height:40px}button.primary{background:var(--red);border-color:var(--red);color:white}button:disabled{opacity:.55;cursor:wait}.topline{display:flex;flex-wrap:wrap;gap:9px;align-items:center;justify-content:space-between}.actions{display:flex;gap:7px;flex-wrap:wrap}.summary{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.stat{background:#e9d0c9;padding:12px;text-align:center;border:1px solid #bd827d;color:var(--red)}.stat strong{font-family:Georgia,serif;font-size:2.15rem;display:block;line-height:1.15}.list{padding:0;margin:0;list-style:none}.gift{border-bottom:1px solid #d0bdb5;padding:13px 0;display:flex;align-items:center;justify-content:space-between;gap:10px}.gift:last-child{border-bottom:0}.gift strong{display:block;color:#075e85}.gift small{display:block;word-break:break-word}.gift .release{padding:6px 12px;min-height:36px;color:var(--red);border-color:var(--red);white-space:nowrap}.status{font-size:.9rem;color:var(--red);min-height:1em}.private{color:#5d666a;font-size:.9rem}a{color:var(--blue)}[hidden]{display:none!important}@media(max-width:400px){main{width:calc(100% - 22px)}.card{padding:14px}.gift .release{font-size:.83rem}}
+</style>
+</head>
+<body>
+<header>Cumpleaños 24 · Alejandra</header>
+<main>
+<h1>Solo para Ro.</h1><p class="private">Aquí puedes ver quién reservó cada regalo y liberar reservas cuando haga falta. No compartas la clave con los invitados.</p>
+<section class="card" id="login-card"><form id="login"><label for="password">Clave privada<input id="password" type="password" required autocomplete="current-password" placeholder="Escribe tu clave"></label><button class="primary" type="submit">Entrar</button></form></section>
+<p id="status" class="status" role="status" aria-live="polite"></p>
+<section class="card" id="dashboard" hidden>
+<div class="topline"><strong>Regalos</strong><div class="actions"><button type="button" id="refresh">Actualizar</button><button type="button" id="logout">Salir</button></div></div>
+<div class="summary"><div class="stat"><strong id="reserved">0</strong>Reservados</div><div class="stat"><strong id="available">0</strong>Disponibles</div></div>
+<ul class="list" id="list"></ul>
+</section>
+<p><a href="/">Volver a la invitación</a></p>
+</main>
+<script>
+(()=>{
+  let password='',busy=false;
+  const login=document.getElementById('login'),input=document.getElementById('password'),status=document.getElementById('status'),dash=document.getElementById('dashboard'),list=document.getElementById('list'),card=document.getElementById('login-card');
+  function signOut(){password='';input.value='';dash.hidden=true;card.hidden=false;list.replaceChildren();status.textContent='';input.focus();}
+  async function request(action,body={}){
+    const r=await fetch('/api/regalos',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+password},body:JSON.stringify({action,...body}),cache:'no-store'});
+    let data;try{data=await r.json();}catch{throw new Error('No se pudo consultar la lista.');}
+    if(!r.ok)throw new Error(data.error||'No se pudo completar la acción.');
+    return data;
+  }
+  function draw(gifts){
+    list.replaceChildren();
+    const reserved=gifts.filter(g=>g.reserved).length;
+    document.getElementById('reserved').textContent=reserved;
+    document.getElementById('available').textContent=gifts.length-reserved;
+    for(const g of gifts){
+      const row=document.createElement('li');row.className='gift';
+      const copy=document.createElement('div'),title=document.createElement('strong'),desc=document.createElement('small');
+      title.textContent=g.title;desc.textContent=g.reserved?(g.name?'Reservado por '+g.name:'Reservado'):'Disponible';
+      if(g.reserved&&g.at){try{desc.textContent+=' · '+new Intl.DateTimeFormat('es-VE',{timeZone:'America/Caracas',dateStyle:'short',timeStyle:'short'}).format(new Date(g.at));}catch{}}
+      copy.append(title,desc);row.append(copy);
+      if(g.reserved&&g.version){
+        const release=document.createElement('button');release.className='release';release.type='button';release.textContent='Liberar';
+        release.addEventListener('click',async()=>{
+          if(busy||!confirm('¿Liberar '+g.title+'? Volverá a estar disponible para todos.'))return;
+          busy=true;release.disabled=true;status.textContent='';
+          try{await request('admin-release',{id:g.id,version:g.version});status.textContent='Reserva liberada.';}catch(e){status.textContent=e.message;}
+          finally{busy=false;release.disabled=false;await refresh(true);}
+        });
+        row.append(release);
+      }
+      list.append(row);
+    }
+  }
+  async function refresh(keep=false){
+    if(busy||!password)return;
+    busy=true;
+    if(!keep)status.textContent='Consultando…';
+    try{const data=await request('admin-list');draw(data.gifts);dash.hidden=false;card.hidden=true;input.value='';if(!keep)status.textContent='';}
+    catch(e){status.textContent=e.message;if(dash.hidden)password='';}
+    finally{busy=false;}
+  }
+  login.addEventListener('submit',e=>{e.preventDefault();if(busy)return;password=input.value;refresh();});
+  document.getElementById('refresh').addEventListener('click',()=>refresh());
+  document.getElementById('logout').addEventListener('click',()=>{if(!busy)signOut();});
+})();
+</script>
+</body></html>
